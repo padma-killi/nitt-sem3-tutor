@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sem-3 Tutor · NIT Trichy CSE</title>
+<style>
+  /* ------- lab-record theme (fully offline, system fonts only) ------- */
+  :root{
+    --paper:#F6F7F2; --grid:#E7EADF; --ink:#1A2537; --ink-soft:#4A5568;
+    --rule:#CDD3C2; --card:#FFFFFF; --accent:#2E7D5B;
+    --mono:ui-monospace,'Cascadia Code','SF Mono',Consolas,monospace;
+    --serif:'Iowan Old Style',Georgia,'Times New Roman',serif;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);color:var(--ink);background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:28px 28px;
+    display:flex;flex-direction:column;
+  }
+  header{
+    display:flex;align-items:baseline;gap:14px;padding:14px 22px 10px;
+    border-bottom:2px solid var(--ink);background:var(--paper);
+  }
+  header h1{font-family:var(--serif);font-size:1.35rem;font-weight:600;letter-spacing:.01em}
+  header .sub{font-family:var(--mono);font-size:.72rem;color:var(--ink-soft);letter-spacing:.06em}
+  #ollama{margin-left:auto;font-family:var(--mono);font-size:.72rem;padding:3px 10px;
+    border:1px solid var(--rule);border-radius:20px;background:var(--card)}
+  #ollama.ok{border-color:#2E7D5B;color:#2E7D5B}
+  #ollama.bad{border-color:#B14A4A;color:#B14A4A}
+
+  main{flex:1;display:flex;min-height:0}
+
+  /* ------- subject spine tabs (signature element) ------- */
+  nav{
+    width:232px;padding:18px 0 18px 14px;overflow-y:auto;flex-shrink:0;
+  }
+  .tab{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:var(--card);border:1px solid var(--rule);border-right:none;
+    border-radius:8px 0 0 8px;padding:9px 10px;margin-bottom:8px;cursor:pointer;
+    transform:translateX(8px);transition:transform .15s ease,box-shadow .15s ease;
+    font-family:var(--sans);
+  }
+  .tab:hover{transform:translateX(3px)}
+  .tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .tab.active{transform:translateX(0);box-shadow:-3px 2px 0 rgba(26,37,55,.12);
+    border-color:var(--ink)}
+  .tab .edge{width:5px;align-self:stretch;border-radius:3px;background:var(--tabc,#888)}
+  .tab .code{font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.05em}
+  .tab .name{font-size:.76rem;color:var(--ink-soft);line-height:1.25}
+  .tab .chunks{margin-left:auto;font-family:var(--mono);font-size:.64rem;color:var(--ink-soft)}
+
+  /* ------- chat panel ------- */
+  #panel{
+    flex:1;display:flex;flex-direction:column;min-width:0;
+    background:var(--card);border-left:2px solid var(--ink);
+  }
+  #subjbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:12px 20px;border-bottom:1px solid var(--rule);
+  }
+  #subjbar .dot{width:12px;height:12px;border-radius:3px;background:var(--accent)}
+  #subjbar h2{font-family:var(--serif);font-size:1.05rem;font-weight:600}
+  #subjbar .fac{font-size:.75rem;color:var(--ink-soft)}
+  #subjbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  label.sw{display:flex;align-items:center;gap:6px;font-family:var(--mono);
+    font-size:.68rem;color:var(--ink-soft);cursor:pointer}
+  #upl{font-family:var(--mono);font-size:.68rem;border:1px dashed var(--rule);
+    background:none;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--ink-soft)}
+  #upl:hover{border-color:var(--ink);color:var(--ink)}
+
+  #chat{flex:1;overflow-y:auto;padding:22px 24px;display:flex;
+    flex-direction:column;gap:16px}
+  .msg{max-width:78ch;line-height:1.55;font-size:.92rem}
+  .msg.user{align-self:flex-end;background:var(--paper);border:1px solid var(--rule);
+    border-radius:10px 10px 2px 10px;padding:10px 14px}
+  .msg.bot{align-self:flex-start;border-left:3px solid var(--accent);
+    padding:2px 0 2px 14px}
+  .msg.bot .who{font-family:var(--mono);font-size:.64rem;color:var(--ink-soft);
+    letter-spacing:.08em;margin-bottom:4px}
+  .msg pre{background:#20293B;color:#E8ECF4;padding:12px 14px;border-radius:8px;
+    overflow-x:auto;font-family:var(--mono);font-size:.8rem;margin:8px 0}
+  .msg code{font-family:var(--mono);font-size:.85em;background:var(--paper);
+    padding:1px 5px;border-radius:4px}
+  .msg pre code{background:none;padding:0}
+  .msg p{margin:6px 0}
+  .msg ul,.msg ol{margin:6px 0 6px 20px}
+  .srcs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .srcs span{font-family:var(--mono);font-size:.62rem;border:1px solid var(--rule);
+    border-radius:12px;padding:2px 8px;color:var(--ink-soft);background:var(--paper)}
+  .books{border:1px solid var(--rule);border-radius:10px;background:var(--paper);
+    padding:14px 18px;max-width:78ch}
+  .books h3{font-family:var(--serif);font-size:.95rem;margin-bottom:6px}
+  .books li{font-size:.82rem;margin:3px 0 3px 18px;color:var(--ink-soft)}
+  .hint{font-size:.78rem;color:var(--ink-soft);margin-top:8px}
+
+  #composer{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--rule)}
+  #q{flex:1;font-family:var(--sans);font-size:.92rem;padding:11px 14px;
+    border:1px solid var(--rule);border-radius:8px;background:var(--paper);
+    resize:none;min-height:46px;max-height:140px;color:var(--ink)}
+  #q:focus{outline:2px solid var(--ink);outline-offset:1px}
+  #send{font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.05em;
+    background:var(--ink);color:#fff;border:none;border-radius:8px;
+    padding:0 22px;cursor:pointer}
+  #send:disabled{opacity:.45;cursor:default}
+
+  @media (prefers-reduced-motion:reduce){.tab{transition:none}}
+  @media (max-width:760px){
+    nav{width:70px;padding-left:8px}
+    .tab .name,.tab .chunks{display:none}
+    #chat{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sem-3 Tutor</h1>
+  <span class="sub">B.TECH CSE · SEC A · OFFLINE</span>
+  <span id="ollama">checking ollama…</span>
+</header>
+
+<main>
+  <nav id="tabs" aria-label="Subjects"></nav>
+
+  <section id="panel">
+    <div id="subjbar">
+      <span class="dot" id="sdot"></span>
+      <h2 id="sname">—</h2>
+      <span class="fac" id="sfac"></span>
+      <div class="right">
+        <label class="sw"><input type="checkbox" id="ragsw" checked> use notes (RAG)</label>
+        <button id="upl">+ add PDF/notes</button>
+        <input type="file" id="uplfile" accept=".pdf,.txt,.md" hidden>
+      </div>
+    </div>
+
+    <div id="chat" aria-live="polite"></div>
+
+    <div id="composer">
+      <textarea id="q" rows="1"
+        placeholder="Ask a doubt… e.g. Derive the dual of an LPP / Explain AVL rotations"></textarea>
+      <button id="send">ASK</button>
+    </div>
+  </section>
+</main>
+
+<script>
+let SUBJECTS = [], current = null, history = {}, busy = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* tiny markdown-lite renderer (offline, no libs) */
+function md(src){
+  let out = [], lines = esc(src).split('\n'), inCode = false, buf = [];
+  const flush = () => { if (buf.length){ out.push('<p>'+inline(buf.join(' '))+'</p>'); buf=[]; } };
+  const inline = t => t
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+    .replace(/\*([^*]+)\*/g,'<i>$1</i>');
+  let list = null;
+  for (const ln of lines){
+    if (ln.trim().startsWith('```')){
+      flush();
+      if (inCode){ out.push('</code></pre>'); inCode=false; }
+      else { out.push('<pre><code>'); inCode=true; }
+      continue;
+    }
+    if (inCode){ out.push(ln+'\n'); continue; }
+    const li = ln.match(/^\s*([-*]|\d+\.)\s+(.*)/);
+    if (li){
+      flush();
+      const tag = /\d/.test(li[1]) ? 'ol' : 'ul';
+      if (list !== tag){ if(list) out.push('</'+list+'>'); out.push('<'+tag+'>'); list = tag; }
+      out.push('<li>'+inline(li[2])+'</li>');
+      continue;
+    }
+    if (list){ out.push('</'+list+'>'); list = null; }
+    if (!ln.trim()){ flush(); continue; }
+    if (/^#{1,4}\s/.test(ln)){ flush(); out.push('<p><b>'+inline(ln.replace(/^#+\s/,''))+'</b></p>'); continue; }
+    buf.push(ln);
+  }
+  if (list) out.push('</'+list+'>');
+  if (inCode) out.push('</code></pre>');
+  flush();
+  return out.join('');
+}
+
+async function boot(){
+  const h = await fetch('/api/health').then(r=>r.json()).catch(()=>({ollama:false}));
+  const el = $('ollama');
+  if (h.ollama){
+    const need = [h.chat_model, h.embed_model].filter(m => !h.models.some(x=>x.startsWith(m.split(':')[0])));
+    el.textContent = need.length ? 'ollama up · pull: '+need.join(', ') : 'ollama ✓ '+h.chat_model;
+    el.className = need.length ? 'bad' : 'ok';
+  } else { el.textContent = 'ollama offline — run `ollama serve`'; el.className = 'bad'; }
+
+  SUBJECTS = await fetch('/api/subjects').then(r=>r.json());
+  const nav = $('tabs');
+  nav.innerHTML = '';
+  for (const s of SUBJECTS){
+    const b = document.createElement('button');
+    b.className = 'tab'; b.style.setProperty('--tabc', s.color);
+    b.innerHTML = `<span class="edge"></span>
+      <span><span class="code">${s.code}</span><br><span class="name">${s.name}</span></span>
+      <span class="chunks">${s.chunks||0}</span>`;
+    b.onclick = () => select(s.code);
+    b.id = 'tab-'+s.code;
+    nav.appendChild(b);
+    history[s.code] = history[s.code] || [];
+  }
+  select(SUBJECTS[0].code);
+}
+
+function select(code){
+  current = code;
+  const s = SUBJECTS.find(x=>x.code===code);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+code));
+  document.documentElement.style.setProperty('--accent', s.color);
+  $('sdot').style.background = s.color;
+  $('sname').textContent = s.code+' · '+s.name;
+  $('sfac').textContent = s.faculty+' · '+s.credits+' credits';
+  renderChat();
+}
+
+function renderChat(){
+  const s = SUBJECTS.find(x=>x.code===current);
+  const chat = $('chat'); chat.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'books';
+  card.innerHTML = `<h3>Reference books</h3><ul>${s.books.map(b=>'<li>'+esc(b)+'</li>').join('')}</ul>
+    <div class="hint">${s.chunks||0} indexed chunks${s.sources&&s.sources.length?' from: '+s.sources.join(', '):''}.
+    Add PDFs of these books or class notes with “+ add PDF/notes” — answers will then cite them.</div>`;
+  chat.appendChild(card);
+  for (const m of history[current]) appendMsg(m.role, m.content, m.sources, false);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function appendMsg(role, text, sources, scroll=true){
+  const chat = $('chat');
+  const d = document.createElement('div');
+  d.className = 'msg '+(role==='user'?'user':'bot');
+  if (role==='user') d.textContent = text;
+  else {
+    d.innerHTML = '<div class="who">TUTOR · '+current+'</div><div class="body">'+md(text)+'</div>';
+    if (sources && sources.length){
+      const sc = document.createElement('div'); sc.className='srcs';
+      sc.innerHTML = sources.map(s=>'<span>'+esc(s.source)+'</span>').join('');
+      d.appendChild(sc);
+    }
+  }
+  chat.appendChild(d);
+  if (scroll) chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+async function ask(){
+  if (busy) return;
+  const q = $('q').value.trim();
+  if (!q) return;
+  busy = true; $('send').disabled = true; $('q').value = '';
+  appendMsg('user', q);
+  history[current].push({role:'user', content:q});
+
+  const bot = appendMsg('assistant','…',[]);
+  const body = bot.querySelector('.body');
+  let text = '', sources = [];
+
+  try {
+    const res = await fetch('/api/ask', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({subject: current, question: q,
+        history: history[current].slice(0,-1),
+        use_rag: $('ragsw').checked})
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let carry = '';
+    while (true){
+      const {done, value} = await reader.read();
+      if (done) break;
+      carry += dec.decode(value, {stream:true});
+      const parts = carry.split('\n'); carry = parts.pop();
+      for (const p of parts){
+        if (!p.trim()) continue;
+        const ev = JSON.parse(p);
+        if (ev.type==='sources') sources = ev.sources;
+        if (ev.type==='token'){ text += ev.text; body.innerHTML = md(text); }
+        if (ev.type==='error'){ text += '\n**'+ev.text+'**'; body.innerHTML = md(text); }
+        $('chat').scrollTop = $('chat').scrollHeight;
+      }
+    }
+  } catch(e){ body.innerHTML = md('**Request failed:** '+e.message); }
+
+  if (sources.length){
+    const sc = document.createElement('div'); sc.className='srcs';
+    sc.innerHTML = sources.map(s=>'<span>'+esc(s.source)+'</span>').join('');
+    bot.appendChild(sc);
+  }
+  history[current].push({role:'assistant', content:text, sources});
+  busy = false; $('send').disabled = false; $('q').focus();
+}
+
+$('send').onclick = ask;
+$('q').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); ask(); }
+});
+
+$('upl').onclick = () => $('uplfile').click();
+$('uplfile').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('upl').textContent = 'indexing…';
+  const fd = new FormData();
+  fd.append('subject', current); fd.append('file', f);
+  const r = await fetch('/api/upload', {method:'POST', body:fd}).then(r=>r.json());
+  $('upl').textContent = '+ add PDF/notes';
+  if (r.ok){
+    SUBJECTS = await fetch('/api/subjects').then(x=>x.json());
+    select(current);
+  } else alert(r.error || 'upload failed');
+  e.target.value = '';
+};
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+    # Uncomment for NVIDIA GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: >
+      sh -c "sleep 4 &&
+             ollama pull nomic-embed-text &&
+             ollama pull ${TUTOR_CHAT_MODEL:-gemma3:4b}"
+    restart: "no"
+
+  tutor:
+    build: .
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - TUTOR_CHAT_MODEL=${TUTOR_CHAT_MODEL:-gemma3:4b}
+      - TUTOR_EMBED_MODEL=nomic-embed-text
+    volumes:
+      - ./materials:/app/materials     # drop PDFs here from the host
+      - ./storage:/app/storage         # persistent vector index
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
